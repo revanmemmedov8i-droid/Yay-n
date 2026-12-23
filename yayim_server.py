@@ -39,6 +39,19 @@ setInterval(async()=>{
 },2000);
 </script></html>"""
 
+JS = """setInterval(() => document.querySelectorAll("video, audio").forEach(m => {
+  m.muted = false; m.volume = 1;
+  if (m.paused && !m.ended) m.play().catch(() => {});
+}), 2000);"""
+
+def extension():
+    folder = tempfile.mkdtemp()
+    manifest = {"manifest_version": 3, "name": "ses", "version": "1", "content_scripts": [
+        {"matches": ["<all_urls>"], "js": ["ses.js"], "all_frames": True}]}
+    with open(os.path.join(folder, "manifest.json"), "w") as f: json.dump(manifest, f)
+    with open(os.path.join(folder, "ses.js"), "w") as f: f.write(JS)
+    return folder
+
 def running():
     return proc is not None and proc.poll() is None
 
@@ -71,7 +84,7 @@ def start(url, key):
             time.sleep(2)
             helpers.append(run(["chromium", "--kiosk", "--no-sandbox", "--test-type", "--no-first-run",
                 "--disable-gpu", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required",
-                "--window-position=0,0", "--window-size=1280,720", "--user-data-dir=" + profile, url]))
+                "--load-extension=" + extension(), "--window-position=0,0", "--window-size=1280,720", "--user-data-dir=" + profile, url]))
             time.sleep(8)
             proc = run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-stats",
                 "-thread_queue_size", "512", "-f", "x11grab", "-draw_mouse", "0",
