@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Linki YouTube canlı yayımına ötürən sayt. Tələb: Python 3 və FFmpeg."""
-import hmac, json, os, subprocess, sys, time
+import json, os, subprocess
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("PORT", "8000"))
 HOST = os.environ.get("HOST", "127.0.0.1")
-SECRET = os.environ.get("GIZLI", "")
 LOG = "ffmpeg.log"
 proc, key_used = None, ""
 
@@ -92,12 +91,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin and urlsplit(origin).netloc != self.headers.get("Host"):
             self.reply("{}", code=403)
             return False
-        prefix = "/" + SECRET + "/"
-        if hmac.compare_digest(self.path[:len(prefix)].encode(), prefix.encode()):
-            self.path = self.path[len(prefix) - 1:]
-            return True
-        self.reply("Tapılmadı", "text/plain", 404)
-        return False
+        return True
 
     def do_GET(self):
         if not self.allowed(): return
@@ -116,7 +110,6 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
 
 if __name__ == "__main__":
-    if len(SECRET) < 16: sys.exit("GIZLI ən azı 16 hərf və rəqəm olmalıdır.")
     print(f"Server işləyir, port {PORT}")
     try: ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
     except KeyboardInterrupt: pass
